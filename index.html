@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Step Calculator</title>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background-color: #f4f4f9; }
+        .container { max-width: 500px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0px 0px 10px rgba(0,0,0,0.1); }
+        h2 { color: #333; }
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .input-group input { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { background-color: #0070f3; color: white; padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; width: 100%; font-size: 16px; }
+        button:hover { background-color: #0051a8; }
+        .result-box { margin-top: 20px; padding: 15px; background: #eef5ff; border-left: 5px solid #0070f3; display: none; }
+        .step-item { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px dashed #ccc; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Z-Score Calculator (Dummy Prototype)</h2>
+    
+    <div class="input-group">
+        <label>Raw Score (X):</label>
+        <input type="number" id="rawX" value="10">
+    </div>
+    
+    <div class="input-group">
+        <label>Mean (μ):</label>
+        <input type="number" id="meanMu" value="5">
+    </div>
+    
+    <div class="input-group">
+        <label>Standard Deviation (σ):</label>
+        <input type="number" id="sigma" value="2">
+    </div>
+    
+    <button onclick="calculateZ()">Calculate Steps</button>
+    
+    <div class="result-box" id="resultBox">
+        <h3>Step-by-Step Solution:</h3>
+        <div id="stepsOutput"></div>
+    </div>
+</div>
+
+<script>
+function calculateZ() {
+    let x = parseFloat(document.getElementById('rawX').value);
+    let mu = parseFloat(document.getElementById('meanMu').value);
+    let sigma = parseFloat(document.getElementById('sigma').value);
+    
+    if (sigma === 0) {
+        alert("Standard Deviation (σ) zero nahi ho sakti!");
+        return;
+    }
+    
+    let z = (x - mu) / sigma;
+    let diff = x - mu;
+    
+    // Yahan standard LaTeX single $ inline ke liye aur $$ display ke liye use kiya hai
+    let stepsHTML = `
+        <div class="step-item"><b>Step 1:</b> Formula likhein:<br> 
+           $$Z = \\frac{X - \\mu}{\\sigma}$$</div>
+        <div class="step-item"><b>Step 2:</b> Values put karein:<br> 
+           $$Z = \\frac{${x} - ${mu}}{${sigma}}$$</div>
+        <div class="step-item"><b>Step 3:</b> Upper part solve karein ($${x} - ${mu}$):<br> 
+           $$Z = \\frac{${diff}}{${sigma}}$$</div>
+        <div class="step-item"><b>Step 4:</b> Final divide karein:<br> 
+           $$Z = ${z.toFixed(4)}$$</div>
+    `;
+    
+    document.getElementById('stepsOutput').innerHTML = stepsHTML;
+    document.getElementById('resultBox').style.display = 'block';
+    
+    // Yeh line MathJax ko batati hai ke naye text ko dubara se real math symbols me convert kare
+    if (window.MathJax) {
+        MathJax.typesetPromise();
+    }
+}
+</script>
+
+</body>
+</html>
