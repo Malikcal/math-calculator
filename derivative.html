@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Derivative Calculator</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        /* ریاضیاتی کی پیڈ کے بٹنز کی اسٹائلنگ */
+        .btn-math {
+            background-color: #f1f5f9;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            user-select: none;
+            min-width: 55px;
+            text-align: center;
+        }
+
+        .btn-math:hover {
+            background-color: #e2e8f0;
+            border-color: #94a3b8;
+            color: #0f172a;
+        }
+
+        .btn-math:active {
+            transform: scale(0.95);
+        }
+
+        /* کتابی اسٹائل کے لیے لیفتھ الائنمنٹ فکس کرنا */
+        .mjx-chtml {
+            text-align: left !important;
+            padding-left: 10px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen py-12 px-4 font-sans text-slate-800">
+
+    <div class="max-w-3xl mx-auto bg-white rounded-xl shadow-md border border-slate-100 overflow-hidden p-6 md:p-8">
+        
+        <h1 class="text-2xl md:text-3xl font-bold text-slate-900 mb-6">Derivative Calculator</h1>
+        
+        <div class="space-y-5">
+            <div>
+                <label for="mathExpression" class="block text-sm font-semibold text-slate-700 mb-2">Enter Function f(x):</label>
+                <input type="text" id="mathExpression" placeholder="e.g., (3x+3)/(x^2-1) or ln(x)" 
+                       class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-lg transition shadow-sm">
+                
+                <div class="mt-3 bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" class="btn-math" onclick="insertMath('sin(')">sin</button>
+                        <button type="button" class="btn-math" onclick="insertMath('cos(')">cos</button>
+                        <button type="button" class="btn-math" onclick="insertMath('tan(')">tan</button>
+                        <button type="button" class="btn-math" onclick="insertMath('asin(')" title="Inverse Sin">sin⁻¹</button>
+                        <button type="button" class="btn-math" onclick="insertMath('acos(')" title="Inverse Cos">cos⁻¹</button>
+                        <button type="button" class="btn-math" onclick="insertMath('atan(')" title="Inverse Tan">tan⁻¹</button>
+                        <button type="button" class="btn-math" onclick="insertMath('ln(')">ln</button>
+                        <button type="button" class="btn-math" onclick="insertMath('log(')">log₁₀</button>
+                    </div>
+                    
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" class="btn-math bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100" onclick="insertMath('/(')" title="Fraction / Division">÷ ( / )</button>
+                        <button type="button" class="btn-math bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100" onclick="insertMath('sqrt(')" title="Square Root">√</button>
+                        <button type="button" class="btn-math" onclick="insertMath('^2')">x²</button>
+                        <button type="button" class="btn-math" onclick="insertMath('^')">xʸ</button>
+                        <button type="button" class="btn-math" onclick="insertMath('e^')">eˣ</button>
+                        <button type="button" class="btn-math" onclick="insertMath('(')">(</button>
+                        <button type="button" class="btn-math" onclick="insertMath(')')">)</button>
+                        <button type="button" class="btn-math" onclick="insertMath('pi')">π</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label for="variable" class="block text-sm font-semibold text-slate-700 mb-2">With Respect To:</label>
+                    <input type="text" id="variable" value="x" class="w-full px-4 py-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-center font-mono">
+                </div>
+                <div>
+                    <label for="order" class="block text-sm font-semibold text-slate-700 mb-2">Derivative Order:</label>
+                    <select id="order" class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="1">1st Derivative</option>
+                        <option value="2">2nd Derivative</option>
+                        <option value="3">3rd Derivative</option>
+                        <option value="4">4th Derivative</option>
+                    </select>
+                </div>
+            </div>
+
+            <button onclick="computeDerivative()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition transform active:scale-[0.99] shadow cursor-pointer text-center text-lg">
+                Compute Derivative
+            </button>
+        </div>
+
+        <div id="solutionWrapper" class="mt-8 hidden border-t border-slate-200 pt-6">
+            <h2 class="text-xl font-bold text-slate-900 mb-6">Solution Steps:</h2>
+            <div id="stepsContainer" class="space-y-4 bg-white p-2 text-left">
+                </div>
+        </div>
+
+    </div>
+
+    <script>
+        // بٹن پر کلک کرنے سے ان پٹ باکس میں ٹیکسٹ داخل کرنے کا میتھڈ
+        function insertMath(value) {
+            const input = document.getElementById('mathExpression');
+            const startPos = input.selectionStart;
+            const endPos = input.selectionEnd;
+            
+            input.value = input.value.substring(0, startPos) + value + input.value.substring(endPos, input.value.length);
+            
+            input.focus();
+            const newCursorPos = startPos + value.length;
+            input.setSelectionRange(newCursorPos, newCursorPos);
+        }
+
+        // بیک اینڈ سرور سے ڈیٹا حاصل کرنے کا مین فنکشن
+        async function computeDerivative() {
+            const exprInput = document.getElementById('mathExpression').value;
+            const wrtVar = document.getElementById('variable').value || 'x';
+            const derivOrder = document.getElementById('order').value;
+            
+            const stepsContainer = document.getElementById('stepsContainer');
+            const solutionWrapper = document.getElementById('solutionWrapper');
+
+            if (!exprInput.trim()) {
+                alert("Please enter a mathematical expression!");
+                return;
+            }
+
+            solutionWrapper.classList.remove('hidden');
+            stepsContainer.innerHTML = `<div class="text-slate-500 italic animate-pulse">Calculating steps...</div>`;
+
+            try {
+                const response = await fetch('http://127.0.0.1:5000/calculate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        expression: exprInput,
+                        variable: wrtVar,
+                        order: parseInt(derivOrder)
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    let stepsHtml = "";
+                    
+                    data.steps.forEach(step => {
+                        stepsHtml += `
+                            <div class="w-full overflow-x-auto py-2 text-left border-b border-dashed border-slate-100 last:border-0">
+                                <div class="text-lg text-slate-900">
+                                    $$\\displaystyle ${step.math}$$
+                                </div>
+                            </div>
+                        `;
+                    });
+                    stepsContainer.innerHTML = stepsHtml;
+
+                    if (typeof MathJax !== 'undefined') {
+                        MathJax.typesetPromise();
+                    }
+                } else {
+                    stepsContainer.innerHTML = `
+                        <div class="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 rounded-r-lg">
+                            <span class="font-bold">Syntax Error:</span> ${data.error}
+                        </div>
+                    `;
+                }
+
+            } catch (err) {
+                stepsContainer.innerHTML = `
+                    <div class="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 rounded-r-lg">
+                        <span class="font-bold">Error:</span> Backend Python server is offline.
+                    </div>
+                `;
+            }
+        }
+    </script>
+
+</body>
+</html>

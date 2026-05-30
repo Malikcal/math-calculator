@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: #f7f9fc; color: #333; }
+        .navbar { background-color: #0070f3; padding: 15px 20px; }
+        .navbar a { color: white; text-decoration: none; font-weight: bold; font-size: 16px; }
+        .container { max-width: 750px; margin: 40px auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
+        h2 { margin-top: 0; color: #111; font-size: 24px; border-bottom: 1px solid #e1e8ed; padding-bottom: 10px; }
+        
+        .section-title { font-weight: 600; font-size: 16px; color: #0070f3; margin-top: 20px; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .input-group { background: #fdfdfd; border: 1px solid #e1e8ed; padding: 15px; border-radius: 8px; }
+        .input-group label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 14px; color: #444; }
+        .input-group input, .input-group select { width: 100%; padding: 10px; border: 1px solid #ccd6dd; border-radius: 6px; box-sizing: border-box; font-size: 16px; background: white; }
+        
+        .prob-statement { font-size: 18px; font-weight: bold; margin: 15px 0; color: #222; background: #f0f4f8; padding: 12px; border-radius: 6px; display: flex; align-items: center; gap: 10px; }
+        
+        button { background-color: #0070f3; color: white; padding: 14px; border: none; border-radius: 6px; cursor: pointer; width: 100%; font-size: 16px; font-weight: bold; transition: background 0.2s; margin-top: 10px; }
+        button:hover { background-color: #0051a8; }
+        
+        .solution-section { margin-top: 35px; display: none; }
+        .math-flow { margin-bottom: 20px; line-height: 1.8; }
+        .explanation { color: #444; font-size: 15px; margin-bottom: 6px; }
+        .math-display { font-size: 19px; margin: 10px 0; color: #000; padding-left: 5px; }
+        
+        .graph-container { text-align: center; margin: 25px 0; background: #fff; padding: 15px; border: 1px solid #e1e8ed; border-radius: 8px; }
+        canvas { max-width: 100%; height: auto; background: #fff; }
+        
+        .between-inputs { display: none; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+    <a href="index.html">← Back to Dashboard</a>
+</div>
+
+<div class="container">
+    <h2>Normal Distribution & Probability Solver</h2>
+    
+    <div class="section-title">Step 1: Population Parameters</div>
+    <div class="input-grid">
+        <div class="input-group">
+            <label>Mean (&mu;)</label>
+            <input type="number" id="meanMu" value="8" step="any">
+        </div>
+        <div class="input-group">
+            <label>Standard Deviation (&sigma;)</label>
+            <input type="number" id="sigma" value="2.5" step="any">
+        </div>
+    </div>
+    
+    <div class="section-title">Step 2: Probability Condition</div>
+    <div class="input-group">
+        <label>Select Type of Probability</label>
+        <select id="probType" onchange="toggleInputs()">
+            <option value="less">Less Than: P(X &le; x)</option>
+            <option value="greater">Greater Than: P(X &gt; x)</option>
+            <option value="between">Between: P(x1 &le; X &le; x2)</option>
+        </select>
+        
+        <div id="singleInputDiv" style="margin-top: 15px;">
+            <label>Value of score (x)</label>
+            <input type="number" id="rawX" value="12" step="any">
+        </div>
+        
+        <div id="betweenInputDiv" class="between-inputs">
+            <div>
+                <label>Lower value (x1)</label>
+                <input type="number" id="rawX1" value="6" step="any">
+            </div>
+            <div>
+                <label>Upper value (x2)</label>
+                <input type="number" id="rawX2" value="10" step="any">
+            </div>
+        </div>
+    </div>
+    
+    <button onclick="calculateNormalDistribution()">Compute Solution</button>
+    
+    <div class="solution-section" id="solSection">
+        <div class="section-title" style="border-bottom: 2px solid #0070f3; padding-bottom: 5px; font-size: 18px;">Mathematical Solution</div>
+        
+        <div class="graph-container">
+            <canvas id="normalGraph" width="600" height="250"></canvas>
+        </div>
+        
+        <div id="solutionFlow"></div>
+    </div>
+</div>
+
+<script>
+// Toggle inputs based on select dropdown
+function toggleInputs() {
+    let type = document.getElementById('probType').value;
+    if (type === 'between') {
+        document.getElementById('singleInputDiv').style.display = 'none';
+        document.getElementById('betweenInputDiv').style.display = 'grid';
+    } else {
+        document.getElementById('singleInputDiv').style.display = 'block';
+        document.getElementById('betweenInputDiv').style.display = 'none';
+    }
+}
+
+// Error Function for Normal Distribution Cumulative P-value calculation
+function errorFunction(x) {
+    let t = 1.0 / (1.0 + 0.5 * Math.abs(x));
+    let ans = 1.0 - t * Math.exp(-x * x - 1.26551223 +
+        t * (1.00002368 +
+        t * (0.37409196 +
+        t * (0.09678418 +
+        t * (-0.18628806 +
+        t * (0.27886807 +
+        t * (-1.13520398 +
+        t * (1.48851587 +
+        t * (-0.82215223 +
+        t * 0.17087277)))))))));
+    if (x >= 0) return ans;
+    return -ans;
+}
+
+function getZPercent(z) {
+    return (1.0 + errorFunction(z / Math.sqrt(2.0))) / 2.0;
+}
+
+function calculateNormalDistribution() {
+    let mu = parseFloat(document.getElementById('meanMu').value);
+    let sigma = parseFloat(document.getElementById('sigma').value);
+    let type = document.getElementById('probType').value;
+    
+    if (sigma <= 0) {
+        alert("Standard Deviation must be greater than zero.");
+        return;
+    }
+    
+    let html = "";
+    let z1, z2, p_val;
+    
+    if (type !== 'between') {
+        let x = parseFloat(document.getElementById('rawX').value);
+        let z = (x - mu) / sigma;
+        let p = getZPercent(z);
+        
+        html += `
+            <div class="math-flow">
+                <div class="explanation">First, we standardize the raw score ($X = ${x}$) by calculating its corresponding $Z$-score using the population mean ($\\mu = ${mu}$) and standard deviation ($\\sigma = ${sigma}$):</div>
+                <div class="math-display">$$Z = \\frac{X - \\mu}{\\sigma} = \\frac{${x} - ${mu}}{${sigma}} = \\frac{${(x - mu).toFixed(4) * 1}}{${sigma}} = ${z.toFixed(4)}$$</div>
+            </div>
+        `;
+        
+        if (type === 'less') {
+            p_val = p;
+            html += `
+                <div class="math-flow">
+                    <div class="explanation">To find the probability of a score being less than or equal to $${x}$, we find the cumulative area to the left of $Z = ${z.toFixed(4)}$ under the standard normal curve:</div>
+                    <div class="math-display">$$P(X \\le ${x}) = P(Z \\le ${z.toFixed(4)}) = ${p_val.toFixed(4)}$$</div>
+                </div>
+            `;
+        } else {
+            p_val = 1 - p;
+            html += `
+                <div class="math-flow">
+                    <div class="explanation">To find the probability of a score being greater than $${x}$, we subtract the cumulative area to the left of $Z = ${z.toFixed(4)}$ from the total probability area of $1$:</div>
+                    <div class="math-display">$$P(X > ${x}) = P(Z > ${z.toFixed(4)}) = 1 - P(Z \\le ${z.toFixed(4)}) = 1 - ${p.toFixed(4)} = ${p_val.toFixed(4)}$$</div>
+                </div>
+            `;
+        }
+        z1 = z; z2 = null;
+    } else {
+        let x1 = parseFloat(document.getElementById('rawX1').value);
+        let x2 = parseFloat(document.getElementById('rawX2').value);
+        
+        if (x1 > x2) {
+            alert("Lower value (x1) cannot be greater than Upper value (x2).");
+            return;
+        }
+        
+        let z_1 = (x1 - mu) / sigma;
+        let z_2 = (x2 - mu) / sigma;
+        let p1 = getZPercent(z_1);
+        let p2 = getZPercent(z_2);
+        p_val = p2 - p1;
+        
+        html += `
+            <div class="math-flow">
+                <div class="explanation">First, we calculate the standard $Z$-scores for both given values $x_1 = ${x1}$ and $x_2 = ${x2}$:</div>
+                <div class="math-display">$$Z_1 = \\frac{${x1} - ${mu}}{${sigma}} = ${z_1.toFixed(4)}$$</div>
+                <div class="math-display">$$Z_2 = \\frac{${x2} - ${mu}}{${sigma}} = ${z_2.toFixed(4)}$$</div>
+            </div>
+            <div class="math-flow">
+                <div class="explanation">The probability of a score falling between $${x1}$ and $${x2}$ is found by subtracting the lower cumulative area from the upper cumulative area:</div>
+                <div class="math-display">$$P(${x1} \\le X \\le ${x2}) = P(${z_1.toFixed(4)} \\le Z \\le ${z_2.toFixed(4)})$$</div>
+                <div class="math-display">$$P(Z \\le ${z_2.toFixed(4)}) - P(Z \\le ${z_1.toFixed(4)}) = ${p2.toFixed(4)} - ${p1.toFixed(4)} = ${p_val.toFixed(4)}$$</div>
+            </div>
+        `;
+        z1 = z_1; z2 = z_2;
+    }
+    
+    document.getElementById('solutionFlow').innerHTML = html;
+    document.getElementById('solSection').style.display = 'block';
+    
+    // Draw Graph
+    drawNormalCurve(z1, z2, type);
+    
+    if (window.MathJax) {
+        MathJax.typesetPromise();
+    }
+}
+
+// Function to draw dynamic shaded normal distribution curve
+function drawNormalCurve(z1, z2, type) {
+    const canvas = document.getElementById('normalGraph');
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    const width = canvas.width;
+    const height = canvas.height;
+    const margin = 40;
+    
+    const graphWidth = width - 2 * margin;
+    const graphHeight = height - 2 * margin;
+    
+    // Map Z (-4 to 4) to Canvas X axis
+    function mapZToX(z) {
+        return margin + ((z + 4) / 8) * graphWidth;
+    }
+    
+    // Standard Normal PDF formula
+    function normalPDF(z) {
+        return (1 / Math.sqrt(2 * Math.PI)) * Math.exp(-0.5 * z * z);
+    }
+    
+    const maxPdf = normalPDF(0);
+    
+    function mapPdfToY(pdf) {
+        return height - margin - (pdf / maxPdf) * graphHeight;
+    }
+    
+    // 1. Shading logic based on type
+    ctx.fillStyle = 'rgba(0, 112, 243, 0.3)';
+    ctx.beginPath();
+    
+    let startZ = -4;
+    let endZ = 4;
+    
+    for (let xPixel = margin; xPixel <= width - margin; xPixel++) {
+        let z = -4 + ((xPixel - margin) / graphWidth) * 8;
+        let shouldShade = false;
+        
+        if (type === 'less' && z <= z1) shouldShade = true;
+        if (type === 'greater' && z >= z1) shouldShade = true;
+        if (type === 'between' && z >= z1 && z <= z2) shouldShade = true;
+        
+        let yPixel = mapPdfToY(normalPDF(z));
+        
+        if (shouldShade) {
+            if (ctx.savingPath !== true) {
+                ctx.moveTo(xPixel, height - margin);
+                ctx.savingPath = true;
+            }
+            ctx.lineTo(xPixel, yPixel);
+        } else if (ctx.savingPath === true) {
+            ctx.lineTo(xPixel - 1, height - margin);
+            ctx.closingPath = true;
+            ctx.savingPath = false;
+        }
+    }
+    if (ctx.savingPath === true) {
+        ctx.lineTo(width - margin, height - margin);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.savingPath = false;
+    
+    // 2. Draw the Bell Curve outline
+    ctx.strokeStyle = '#0070f3';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let i = 0; i <= 200; i++) {
+        let z = -4 + (i / 200) * 8;
+        let cx = mapZToX(z);
+        let cy = mapPdfToY(normalPDF(z));
+        if (i === 0) ctx.moveTo(cx, cy);
+        else ctx.lineTo(cx, cy);
+    }
+    ctx.stroke();
+    
+    // 3. Draw Axis Lines
+    ctx.strokeStyle = '#666';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(margin, height - margin);
+    ctx.lineTo(width - margin, height - margin);
+    ctx.stroke();
+    
+    // Draw labels on axis
+    ctx.fillStyle = '#333';
+    ctx.font = '12px Arial';
+    ctx.textAlign = 'center';
+    
+    let labels = [-3, -2, -1, 0, 1, 2, 3];
+    labels.forEach(l => {
+        ctx.fillText(l === 0 ? 'μ' : (l > 0 ? `+${l}σ` : `${l}σ`), mapZToX(l), height - margin + 18);
+        ctx.beginPath();
+        ctx.moveTo(mapZToX(l), height - margin);
+        ctx.lineTo(mapZToX(l), height - margin + 5);
+        ctx.stroke();
+    });
+}
+</script>
+
+</body>
+</html>

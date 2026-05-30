@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Newton-Raphson Method Solver</title>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: #f7f9fc; color: #333; }
+        .navbar { background-color: #0070f3; padding: 15px 20px; }
+        .navbar a { color: white; text-decoration: none; font-weight: bold; font-size: 16px; }
+        .container { max-width: 800px; margin: 40px auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
+        h2 { margin-top: 0; color: #111; font-size: 24px; border-bottom: 1px solid #e1e8ed; padding-bottom: 10px; }
+        
+        .section-title { font-weight: 600; font-size: 16px; color: #0070f3; margin-top: 20px; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        /* Input Layout */
+        .input-grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+        .input-group { background: #fdfdfd; border: 1px solid #e1e8ed; padding: 12px; border-radius: 8px; }
+        .input-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px; color: #444; }
+        .input-group input { width: 100%; padding: 8px; border: 1px solid #ccd6dd; border-radius: 6px; box-sizing: border-box; font-size: 15px; }
+        
+        .radio-group { display: flex; gap: 20px; background: #f1f5f9; padding: 12px; border-radius: 8px; margin-bottom: 15px; font-weight: 500; font-size: 14px; }
+        .radio-group label { cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        
+        button { background-color: #0070f3; color: white; padding: 14px; border: none; border-radius: 6px; cursor: pointer; width: 100%; font-size: 16px; font-weight: bold; transition: background 0.2s; margin-top: 10px; }
+        button:hover { background-color: #0051a8; }
+        
+        .solution-section { margin-top: 35px; display: none; }
+        .math-flow { margin-bottom: 25px; line-height: 1.6; }
+        .explanation { color: #333; font-size: 15px; margin-bottom: 4px; }
+        .math-display { font-size: 17px; margin: 8px 0; color: #000; font-weight: 500; }
+        
+        /* Clean Academic Step Boxes */
+        .iteration-card { background: #ffffff; border: 1px solid #e2e8f0; border-left: 4px solid #0070f3; padding: 18px; margin-bottom: 20px; border-radius: 6px; }
+        .iteration-header { font-weight: bold; font-size: 16px; color: #000; margin-bottom: 12px; border-bottom: 1px solid #edf2f7; padding-bottom: 6px; text-transform: capitalize; }
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+    <a href="index.html">← Back to Dashboard</a>
+</div>
+
+<div class="container">
+    <h2>Newton-Raphson Method Root Finder</h2>
+    
+    <div class="section-title">Select Input Mode</div>
+    <div class="radio-group">
+        <label>
+            <input type="radio" name="inputMode" value="guess" checked onchange="toggleInputs()"> Initial Guess ($x_0$) Only
+        </label>
+        <label>
+            <input type="radio" name="inputMode" value="interval" onchange="toggleInputs()"> Any Root (Interval $a, b$)
+        </label>
+    </div>
+    
+    <div class="section-title">Function & Parameters</div>
+    <div class="input-grid">
+        <div class="input-group" style="grid-column: span 1;">
+            <label>$f(x)$</label>
+            <input type="text" id="functionInput" value="2*x^3 - 2*x - 5">
+        </div>
+        
+        <div class="input-group" id="guessGroup">
+            <label>Initial Guess ($x_0$)</label>
+            <input type="number" id="initialGuess" value="1" step="any">
+        </div>
+        
+        <div class="input-group" id="boundAGroup" style="display: none;">
+            <label>Lower Bound ($a$)</label>
+            <input type="number" id="paramA" value="1" step="any">
+        </div>
+        
+        <div class="input-group" id="boundBGroup" style="display: none;">
+            <label>Upper Bound ($b$)</label>
+            <input type="number" id="paramB" value="2" step="any">
+        </div>
+        
+        <div class="input-group">
+            <label>Correct Decimal Places</label>
+            <input type="number" id="decimalPlaces" value="4" min="1" max="8" step="1">
+        </div>
+    </div>
+    
+    <button onclick="solveNewtonRaphson()">Calculate Steps</button>
+    
+    <div class="solution-section" id="solSection">
+        <div class="section-title" style="border-bottom: 2px solid #0070f3; padding-bottom: 5px; font-size: 18px;">Mathematical Solution</div>
+        <div id="solutionIntroduction"></div>
+        
+        <div id="stepsContainer"></div>
+        
+        <div id="solutionConclusion"></div>
+    </div>
+</div>
+
+<script>
+function toggleInputs() {
+    let mode = document.querySelector('input[name="inputMode"]:checked').value;
+    if (mode === 'guess') {
+        document.getElementById('guessGroup').style.display = 'block';
+        document.getElementById('boundAGroup').style.display = 'none';
+        document.getElementById('boundBGroup').style.display = 'none';
+    } else {
+        document.getElementById('guessGroup').style.display = 'none';
+        document.getElementById('boundAGroup').style.display = 'block';
+        document.getElementById('boundBGroup').style.display = 'block';
+    }
+}
+
+function parseMathExpression(str) {
+    let result = str.toLowerCase();
+    result = result.replace(/\s+/g, '');
+    result = result.replace(/\)(\s*)[xX]/g, ')*x');
+    result = result.replace(/(\d+(\.\d+)?)([xX])/g, '$1*$3');
+    
+    while (result.includes('^')) {
+        let baseMatch = result.match(/([xX]|\([^)]+\))?\^([xX]|\d+(\.\d+)?|\([^)]+\))/);
+        if (!baseMatch) break;
+        
+        let fullPowerTerm = baseMatch[0];
+        let parts = fullPowerTerm.split('^');
+        let base = parts[0];
+        let exponent = parts[1];
+        
+        let jsPowerStr = `Math.pow(${base},${exponent})`;
+        result = result.replace(fullPowerTerm, jsPowerStr);
+    }
+    return result;
+}
+
+function evaluateFunction(expression, xValue) {
+    try {
+        let executableCode = parseMathExpression(expression);
+        return new Function('x', 'return ' + executableCode)(xValue);
+    } catch (e) {
+        return null;
+    }
+}
+
+function evaluateDerivative(expression, xValue) {
+    let h = 1e-7; 
+    let f_plus = evaluateFunction(expression, xValue + h);
+    let f_minus = evaluateFunction(expression, xValue - h);
+    if (f_plus === null || f_minus === null) return null;
+    return (f_plus - f_minus) / (2 * h);
+}
+
+function solveNewtonRaphson() {
+    let expr = document.getElementById('functionInput').value;
+    let targetDP = parseInt(document.getElementById('decimalPlaces').value);
+    if (isNaN(targetDP) || targetDP < 1) targetDP = 4;
+    let calcDP = targetDP + 1; 
+    
+    let mode = document.querySelector('input[name="inputMode"]:checked').value;
+    let x0 = 0;
+    
+    let introHtml = "";
+    
+    if (mode === 'guess') {
+        x0 = parseFloat(document.getElementById('initialGuess').value);
+        introHtml = `
+            <div class="math-flow">
+                <div class="explanation">We take initial guess:</div>
+                <div class="math-display">$$x_0 = ${x0}$$</div>
+            </div>`;
+    } else {
+        let a = parseFloat(document.getElementById('paramA').value);
+        let b = parseFloat(document.getElementById('paramB').value);
+        let fa = evaluateFunction(expr, a);
+        let fb = evaluateFunction(expr, b);
+        
+        if (fa === null || fb === null) {
+            alert("Syntax Error in Function Expression.");
+            return;
+        }
+        
+        // Automatic assignment intermediate midpoint rule
+        x0 = (a + b) / 2;
+        introHtml = `
+            <div class="math-flow">
+                <div class="explanation">Evaluating functional values at boundaries:</div>
+                <div class="math-display">$$f(${a}) = ${fa.toFixed(calcDP)} \\quad \\text{and} \\quad f(${b}) = ${fb.toFixed(calcDP)}$$</div>
+                <div class="explanation">Taking initial approximation midpoint:</div>
+                <div class="math-display">$$x_0 = \\frac{${a} + ${b}}{2} = ${x0}$$</div>
+            </div>`;
+    }
+    
+    document.getElementById('solutionIntroduction').innerHTML = introHtml;
+    
+    let stepsHtml = "";
+    let iter = 1;
+    let x_curr = x0;
+    let prevX = null;
+    
+    while (iter <= 10) {
+        let fx = evaluateFunction(expr, x_curr);
+        let dfx = evaluateDerivative(expr, x_curr);
+        
+        if (fx === null || dfx === null || isNaN(fx) || isNaN(dfx)) break;
+        
+        if (Math.abs(dfx) < 1e-12) {
+            stepsHtml += `
+                <div class="iteration-card" style="border-left-color: #d32f2f;">
+                    <div class="iteration-header">Error</div>
+                    <div class="explanation">Derivative $f'(x)$ is zero. Newton Raphson fails.</div>
+                </div>`;
+            break;
+        }
+        
+        let x_next = x_curr - (fx / dfx);
+        
+        // Pure Textbook Representation matching user requirement blueprint
+        stepsHtml += `
+            <div class="iteration-card">
+                <div class="iteration-header">${getOrdinal(iter)} Iteration :</div>
+                <div class="math-display">$$f(x_{${iter-1}}) = f(${x_curr.toFixed(calcDP * 0 + x_curr.toString().split('.')[1]?.length > calcDP ? calcDP : x_curr.toString().split('.')[1]?.length || 2)}) = ${fx.toFixed(calcDP)}$$</div>
+                <div class="math-display">$$f'(x_{${iter-1}}) = f'(${x_curr.toFixed(calcDP * 0 + x_curr.toString().split('.')[1]?.length > calcDP ? calcDP : x_curr.toString().split('.')[1]?.length || 2)}) = ${dfx.toFixed(calcDP)}$$</div>
+                <div class="math-display">$$x_{${iter}} = x_{${iter-1}} - \\frac{f(x_{${iter-1}})}{f'(x_{${iter-1}})}$$</div>
+                <div class="math-display">$$x_{${iter}} = ${x_curr.toFixed(calcDP)} - \\frac{${fx.toFixed(calcDP)}}{${dfx.toFixed(calcDP)}} = ${x_next.toFixed(calcDP)}$$</div>
+            </div>
+        `;
+        
+        if (prevX !== null && x_curr.toFixed(targetDP) === parseFloat(prevX).toFixed(targetDP)) {
+            break;
+        }
+        
+        prevX = x_curr;
+        x_curr = x_next;
+        iter++;
+    }
+    
+    document.getElementById('stepsContainer').innerHTML = stepsHtml;
+    
+    let finalConcHtml = `
+        <div class="math-flow" style="margin-top: 20px;">
+            <div class="explanation">Values match up to the required ${targetDP} decimal places.</div>
+            <div class="math-display">$$\\mathbf{x = ${x_curr.toFixed(targetDP)}}$$</div>
+        </div>
+    `;
+    document.getElementById('solutionConclusion').innerHTML = finalConcHtml;
+    document.getElementById('solSection').style.display = 'block';
+    
+    if (window.MathJax) {
+        MathJax.typesetPromise();
+    }
+}
+
+// Simple helper to match assignment wording (1st, 2nd, 3rd...)
+function getOrdinal(n) {
+    let s = ["th", "st", "nd", "rd"],
+        v = n % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
+</script>
+
+</body>
+</html>
